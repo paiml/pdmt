@@ -123,7 +123,7 @@ The project maintains 81%+ test coverage with multiple testing approaches:
 ## Development Notes
 
 ### MSRV Policy
-- **Minimum Supported Rust Version**: 1.82.0
+- **Minimum Supported Rust Version**: 1.91.0
 - Required for ICU dependencies and PMCP integration
 - Enforced in CI/CD pipeline
 
