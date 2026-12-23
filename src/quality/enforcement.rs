@@ -112,7 +112,7 @@ impl QualityEnforcer {
     pub fn new(proxy_endpoint: String) -> Self {
         Self::with_config(proxy_endpoint, EnforcementConfig::default())
     }
-    
+
     /// Create a new quality enforcer with custom configuration
     pub fn with_config(proxy_endpoint: String, config: EnforcementConfig) -> Self {
         let proxy = QualityProxy::with_config(proxy_endpoint, config.proxy_config.clone());
@@ -122,32 +122,43 @@ impl QualityEnforcer {
             _cache: HashMap::new(),
         }
     }
-    
+
     /// Enforce quality standards on a todo list
-    pub async fn enforce_todo_quality(&mut self, todo_list: &TodoList) -> Result<EnforcementResult> {
+    pub async fn enforce_todo_quality(
+        &mut self,
+        todo_list: &TodoList,
+    ) -> Result<EnforcementResult> {
         let mut failures = Vec::new();
         let warnings = Vec::new();
         let mut metrics = HashMap::new();
-        
+
         // Validate each todo
         for todo in &todo_list.todos {
             if let Err(failure) = self.validate_todo(todo).await {
                 failures.push(failure);
             }
         }
-        
+
         // TODO: Check for circular dependencies when TodoList supports it
-        
+
         // Calculate quality metrics
         let total_todos = todo_list.todos.len();
-        let actionable_todos = todo_list.todos.iter()
+        let actionable_todos = todo_list
+            .todos
+            .iter()
             .filter(|t| Self::is_actionable(&t.content))
             .count();
-        
+
         metrics.insert("total_todos".to_string(), total_todos as f64);
-        metrics.insert("actionable_ratio".to_string(), 
-            if total_todos > 0 { actionable_todos as f64 / total_todos as f64 } else { 0.0 });
-        
+        metrics.insert(
+            "actionable_ratio".to_string(),
+            if total_todos > 0 {
+                actionable_todos as f64 / total_todos as f64
+            } else {
+                0.0
+            },
+        );
+
         // Determine result
         if failures.is_empty() {
             if warnings.is_empty() {
@@ -156,10 +167,7 @@ impl QualityEnforcer {
                     fixes: Vec::new(),
                 })
             } else {
-                Ok(EnforcementResult::PassedWithWarnings {
-                    warnings,
-                    metrics,
-                })
+                Ok(EnforcementResult::PassedWithWarnings { warnings, metrics })
             }
         } else {
             let suggestions = self.generate_suggestions(&failures);
@@ -169,7 +177,7 @@ impl QualityEnforcer {
             })
         }
     }
-    
+
     /// Validate a single todo
     async fn validate_todo(&self, todo: &Todo) -> std::result::Result<(), QualityFailure> {
         // Check actionability
@@ -182,7 +190,7 @@ impl QualityEnforcer {
                 line_number: None,
             });
         }
-        
+
         // Check time estimate
         if let Some(hours) = todo.estimated_hours {
             if hours < 0.5 || hours > 40.0 {
@@ -195,7 +203,7 @@ impl QualityEnforcer {
                 });
             }
         }
-        
+
         // Check content length
         if todo.content.len() < 10 {
             return Err(QualityFailure {
@@ -206,7 +214,7 @@ impl QualityEnforcer {
                 line_number: None,
             });
         }
-        
+
         if todo.content.len() > 100 {
             return Err(QualityFailure {
                 gate: "content_validation".to_string(),
@@ -216,27 +224,48 @@ impl QualityEnforcer {
                 line_number: None,
             });
         }
-        
+
         Ok(())
     }
-    
+
     /// Check if content is actionable
     fn is_actionable(content: &str) -> bool {
         const ACTION_VERBS: &[&str] = &[
-            "implement", "create", "build", "fix", "update", "add", "remove",
-            "refactor", "optimize", "test", "document", "review", "deploy",
-            "configure", "setup", "install", "integrate", "validate", "verify",
-            "analyze", "design", "develop", "enhance", "improve", "migrate",
+            "implement",
+            "create",
+            "build",
+            "fix",
+            "update",
+            "add",
+            "remove",
+            "refactor",
+            "optimize",
+            "test",
+            "document",
+            "review",
+            "deploy",
+            "configure",
+            "setup",
+            "install",
+            "integrate",
+            "validate",
+            "verify",
+            "analyze",
+            "design",
+            "develop",
+            "enhance",
+            "improve",
+            "migrate",
         ];
-        
+
         let lower = content.to_lowercase();
         ACTION_VERBS.iter().any(|verb| lower.starts_with(verb))
     }
-    
+
     /// Generate suggestions for fixing failures
     fn generate_suggestions(&self, failures: &[QualityFailure]) -> Vec<String> {
         let mut suggestions = Vec::new();
-        
+
         for failure in failures {
             match failure.gate.as_str() {
                 "actionability" => {
@@ -257,15 +286,16 @@ impl QualityEnforcer {
                     }
                 }
                 "dependency_validation" => {
-                    suggestions.push("Review and fix circular dependencies between tasks".to_string());
+                    suggestions
+                        .push("Review and fix circular dependencies between tasks".to_string());
                 }
                 _ => {}
             }
         }
-        
+
         suggestions
     }
-    
+
     /// Enforce quality on generated code
     pub async fn enforce_code_quality(
         &mut self,
@@ -281,10 +311,10 @@ impl QualityEnforcer {
             quality_config: self.config.proxy_config.clone(),
             metadata: HashMap::new(),
         };
-        
+
         // Send to proxy
         let response = self.proxy.proxy_operation(request).await?;
-        
+
         // Process response
         use crate::quality::proxy::ProxyStatus;
         match response.status {
@@ -292,8 +322,11 @@ impl QualityEnforcer {
                 let mut metrics = HashMap::new();
                 metrics.insert("coverage".to_string(), response.metrics.coverage);
                 metrics.insert("complexity".to_string(), response.metrics.complexity as f64);
-                metrics.insert("doctest_count".to_string(), response.metrics.doctest_count as f64);
-                
+                metrics.insert(
+                    "doctest_count".to_string(),
+                    response.metrics.doctest_count as f64,
+                );
+
                 Ok(EnforcementResult::AllPassed {
                     metrics,
                     fixes: response.applied_fixes,
@@ -302,14 +335,16 @@ impl QualityEnforcer {
             ProxyStatus::Modified => {
                 let mut metrics = HashMap::new();
                 metrics.insert("coverage".to_string(), response.metrics.coverage);
-                
+
                 Ok(EnforcementResult::PassedWithWarnings {
                     warnings: response.applied_fixes,
                     metrics,
                 })
             }
             ProxyStatus::Rejected => {
-                let failures: Vec<QualityFailure> = response.quality_report.violations
+                let failures: Vec<QualityFailure> = response
+                    .quality_report
+                    .violations
                     .into_iter()
                     .map(|v| QualityFailure {
                         gate: v.violation_type,
@@ -320,12 +355,12 @@ impl QualityEnforcer {
                             crate::error::Severity::Info => FailureSeverity::Info,
                         },
                         file_path: Some(file_path.to_string()),
-                        line_number: v.location.and_then(|loc| {
-                            loc.split(':').nth(1).and_then(|s| s.parse().ok())
-                        }),
+                        line_number: v
+                            .location
+                            .and_then(|loc| loc.split(':').nth(1).and_then(|s| s.parse().ok())),
                     })
                     .collect();
-                
+
                 Ok(EnforcementResult::Failed {
                     failures,
                     suggestions: response.quality_report.suggestions,
