@@ -95,7 +95,8 @@ struct Skills {
     technical: Vec<String>,
     languages: Vec<String>,
     tools: Vec<String>,
-    soft_skills: Vec<String>,
+    #[serde(rename = "soft_skills")]
+    soft: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -293,7 +294,7 @@ fn get_default_input(args: &Args) -> ResumeInput {
                 "Git".to_string(),
                 "PostgreSQL".to_string(),
             ],
-            soft_skills: vec![
+            soft: vec![
                 "Team Leadership".to_string(),
                 "Agile/Scrum".to_string(),
                 "Technical Writing".to_string(),
@@ -349,13 +350,13 @@ fn format_as_text(result: &GeneratedContent, _input: &ResumeInput) -> String {
     let mut text = result.content.clone();
     text = text.replace("###", "");
     text = text.replace("##", "");
-    text = text.replace("#", "");
+    text = text.replace('#', "");
     text = text.replace("**", "");
-    text = text.replace("*", "");
-    text = text.replace("[", "");
-    text = text.replace("]", "");
-    text = text.replace("(", " - ");
-    text = text.replace(")", "");
+    text = text.replace('*', "");
+    text = text.replace('[', "");
+    text = text.replace(']', "");
+    text = text.replace('(', " - ");
+    text = text.replace(')', "");
     text
 }
 

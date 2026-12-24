@@ -148,7 +148,8 @@ struct TestingInfo {
     test_command: String,
     coverage_command: Option<String>,
     lint_command: Option<String>,
-    benchmark_command: Option<String>,
+    #[serde(rename = "benchmark_command")]
+    benchmark: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -597,7 +598,7 @@ await instance.run();"#
             } else {
                 "npm run lint".to_string()
             }),
-            benchmark_command: if language == "rust" {
+            benchmark: if language == "rust" {
                 Some("cargo bench".to_string())
             } else {
                 None
