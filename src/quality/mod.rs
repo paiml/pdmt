@@ -14,10 +14,10 @@ pub mod enforcement;
 pub mod gates;
 
 #[cfg(feature = "quality-proxy")]
-pub use proxy::{QualityProxy, ProxyMode, ProxyConfig, ProxyRequest, ProxyResponse};
+pub use proxy::{ProxyConfig, ProxyMode, ProxyRequest, ProxyResponse, QualityProxy};
 
 #[cfg(feature = "quality-proxy")]
-pub use enforcement::{QualityEnforcer, EnforcementResult, EnforcementConfig};
+pub use enforcement::{EnforcementConfig, EnforcementResult, QualityEnforcer};
 
 #[cfg(feature = "quality-proxy")]
-pub use gates::{QualityGate, GateResult, QualityGatePipeline};
+pub use gates::{GateResult, QualityGate, QualityGatePipeline};

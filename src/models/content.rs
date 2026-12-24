@@ -133,7 +133,7 @@ impl GeneratedContent {
             for (key, value) in mapping {
                 if let Some(key_str) = key.as_str() {
                     write!(markdown, "## {}\n\n", key_str).unwrap();
-                    self.value_to_markdown(value, &mut markdown, 0)?;
+                    Self::value_to_markdown(value, &mut markdown, 0)?;
                     markdown.push('\n');
                 }
             }
@@ -144,7 +144,6 @@ impl GeneratedContent {
 
     /// Convert YAML value to markdown recursively
     fn value_to_markdown(
-        &self,
         value: &serde_yaml::Value,
         output: &mut String,
         indent: usize,
@@ -157,32 +156,12 @@ impl GeneratedContent {
                     if let Some(string_val) = item.as_str() {
                         output.push_str(&format!("{}* {}\n", indent_str, string_val));
                     } else if let Some(mapping) = item.as_mapping() {
-                        for (key, val) in mapping {
-                            if let Some(key_str) = key.as_str() {
-                                output.push_str(&format!("{}* **{}**: ", indent_str, key_str));
-                                if let Some(val_str) = val.as_str() {
-                                    output.push_str(&format!("{}\n", val_str));
-                                } else {
-                                    output.push('\n');
-                                    self.value_to_markdown(val, output, indent + 1)?;
-                                }
-                            }
-                        }
+                        Self::mapping_to_markdown(mapping, "* ", output, indent)?;
                     }
                 }
             }
             serde_yaml::Value::Mapping(mapping) => {
-                for (key, val) in mapping {
-                    if let Some(key_str) = key.as_str() {
-                        output.push_str(&format!("{}**{}**: ", indent_str, key_str));
-                        if let Some(val_str) = val.as_str() {
-                            output.push_str(&format!("{}\n", val_str));
-                        } else {
-                            output.push('\n');
-                            self.value_to_markdown(val, output, indent + 1)?;
-                        }
-                    }
-                }
+                Self::mapping_to_markdown(mapping, "", output, indent)?;
             }
             _ => {
                 if let Some(string_val) = value.as_str() {
@@ -196,20 +175,41 @@ impl GeneratedContent {
         Ok(())
     }
 
+    /// Write each entry of a mapping as one line, with `marker` before the key.
+    /// A value that is not a string follows on its own lines, one level deeper.
+    fn mapping_to_markdown(
+        mapping: &serde_yaml::Mapping,
+        marker: &str,
+        output: &mut String,
+        indent: usize,
+    ) -> crate::Result<()> {
+        let indent_str = "  ".repeat(indent);
+
+        for (key, val) in mapping {
+            if let Some(key_str) = key.as_str() {
+                output.push_str(&format!("{}{}**{}**: ", indent_str, marker, key_str));
+                if let Some(val_str) = val.as_str() {
+                    output.push_str(&format!("{}\n", val_str));
+                } else {
+                    output.push('\n');
+                    Self::value_to_markdown(val, output, indent + 1)?;
+                }
+            }
+        }
+
+        Ok(())
+    }
+
     /// Convert content to plain text
     fn to_plain_text(&self) -> crate::Result<String> {
         let value: serde_yaml::Value = serde_yaml::from_str(&self.content)?;
         let mut text = String::new();
-        self.value_to_plain_text(&value, &mut text)?;
+        Self::value_to_plain_text(&value, &mut text)?;
         Ok(text)
     }
 
     /// Convert YAML value to plain text recursively
-    fn value_to_plain_text(
-        &self,
-        value: &serde_yaml::Value,
-        output: &mut String,
-    ) -> crate::Result<()> {
+    fn value_to_plain_text(value: &serde_yaml::Value, output: &mut String) -> crate::Result<()> {
         match value {
             serde_yaml::Value::String(s) => {
                 output.push_str(s);
@@ -217,12 +217,12 @@ impl GeneratedContent {
             }
             serde_yaml::Value::Sequence(seq) => {
                 for item in seq {
-                    self.value_to_plain_text(item, output)?;
+                    Self::value_to_plain_text(item, output)?;
                 }
             }
             serde_yaml::Value::Mapping(mapping) => {
                 for (_, val) in mapping {
-                    self.value_to_plain_text(val, output)?;
+                    Self::value_to_plain_text(val, output)?;
                 }
             }
             serde_yaml::Value::Number(n) => {

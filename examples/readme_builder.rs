@@ -148,7 +148,8 @@ struct TestingInfo {
     test_command: String,
     coverage_command: Option<String>,
     lint_command: Option<String>,
-    benchmark_command: Option<String>,
+    #[serde(rename = "benchmark_command")]
+    benchmark: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -393,25 +394,30 @@ Copyright © {{license.year}} {{license.copyright_holder}}
 Built with ❤️ using <a href="https://github.com/paiml/pdmt">PDMT</a>
 </p>"#;
 
-    TemplateDefinition::new(
-        "readme_template",
-        "1.0.0",
-        template_content,
-    )
+    TemplateDefinition::new("readme_template", "1.0.0", template_content)
 }
 
 fn get_input_from_args(args: &Args) -> ReadmeInput {
-    let project_name = args.name.clone().unwrap_or_else(|| "my-project".to_string());
-    let github_user = args.github_user.clone().unwrap_or_else(|| "username".to_string());
+    let project_name = args
+        .name
+        .clone()
+        .unwrap_or_else(|| "my-project".to_string());
+    let github_user = args
+        .github_user
+        .clone()
+        .unwrap_or_else(|| "username".to_string());
     let repo_name = args.repo.clone().unwrap_or_else(|| project_name.clone());
     let language = args.language.clone().unwrap_or_else(|| "rust".to_string());
-    
+
     let badges = if args.badges {
         vec![
             Badge {
                 name: "CI".to_string(),
                 url: format!("https://github.com/{}/{}/actions", github_user, repo_name),
-                image_url: format!("https://github.com/{}/{}/workflows/CI/badge.svg", github_user, repo_name),
+                image_url: format!(
+                    "https://github.com/{}/{}/workflows/CI/badge.svg",
+                    github_user, repo_name
+                ),
             },
             Badge {
                 name: "Crates.io".to_string(),
@@ -426,7 +432,10 @@ fn get_input_from_args(args: &Args) -> ReadmeInput {
             Badge {
                 name: format!("License: {}", args.license),
                 url: "https://opensource.org/licenses/MIT".to_string(),
-                image_url: format!("https://img.shields.io/badge/License-{}-yellow.svg", args.license),
+                image_url: format!(
+                    "https://img.shields.io/badge/License-{}-yellow.svg",
+                    args.license
+                ),
             },
         ]
     } else {
@@ -436,9 +445,9 @@ fn get_input_from_args(args: &Args) -> ReadmeInput {
     ReadmeInput {
         project: ProjectInfo {
             name: project_name.clone(),
-            description: args.description.clone().unwrap_or_else(|| 
+            description: args.description.clone().unwrap_or_else(|| {
                 "A powerful, efficient solution built with modern best practices.".to_string()
-            ),
+            }),
             version: "1.0.0".to_string(),
             language: language.clone(),
             github_user: github_user.clone(),
@@ -481,14 +490,22 @@ fn get_input_from_args(args: &Args) -> ReadmeInput {
             },
         ],
         installation: InstallationInfo {
-            package_manager: if language == "rust" { "Cargo".to_string() } else { "npm".to_string() },
+            package_manager: if language == "rust" {
+                "Cargo".to_string()
+            } else {
+                "npm".to_string()
+            },
             install_command: if language == "rust" {
                 format!("cargo add {}", repo_name)
             } else {
                 format!("npm install {}", repo_name)
             },
             requirements: vec![
-                if language == "rust" { "Rust 1.70+".to_string() } else { "Node.js 18+".to_string() },
+                if language == "rust" {
+                    "Rust 1.70+".to_string()
+                } else {
+                    "Node.js 18+".to_string()
+                },
                 "Git".to_string(),
             ],
             optional_features: if language == "rust" {
@@ -503,44 +520,50 @@ fn get_input_from_args(args: &Args) -> ReadmeInput {
                 title: "Basic Usage".to_string(),
                 language: language.clone(),
                 code: if language == "rust" {
-                    format!(r#"use {};
+                    format!(
+                        r#"use {};
 
 fn main() {{
     println!("Hello from {{}}!", "{}");
-}}"#, repo_name, repo_name)
+}}"#,
+                        repo_name, repo_name
+                    )
                 } else {
-                    format!(r#"const {} = require('{}');
+                    format!(
+                        r#"const {} = require('{}');
 
-{}.doSomething();"#, repo_name, repo_name, repo_name)
+{}.doSomething();"#,
+                        repo_name, repo_name, repo_name
+                    )
                 },
                 description: Some("Here's a simple example to get you started:".to_string()),
             },
-            advanced_examples: vec![
-                CodeExample {
-                    title: "Advanced Configuration".to_string(),
-                    language: language.clone(),
-                    code: if language == "rust" {
-                        r#"use my_project::{Config, Engine};
+            advanced_examples: vec![CodeExample {
+                title: "Advanced Configuration".to_string(),
+                language: language.clone(),
+                code: if language == "rust" {
+                    r#"use my_project::{Config, Engine};
 
 let config = Config::builder()
     .with_option("value")
     .build()?;
 
 let engine = Engine::new(config);
-engine.run().await?;"#.to_string()
-                    } else {
-                        r#"const { configure } = require('my-project');
+engine.run().await?;"#
+                        .to_string()
+                } else {
+                    r#"const { configure } = require('my-project');
 
 const instance = configure({
   option: 'value',
   advanced: true
 });
 
-await instance.run();"#.to_string()
-                    },
-                    description: Some("Configure advanced features:".to_string()),
+await instance.run();"#
+                        .to_string()
                 },
-            ],
+                description: Some("Configure advanced features:".to_string()),
+            }],
         },
         api: if language == "rust" {
             Some(ApiDocumentation {
@@ -560,10 +583,10 @@ await instance.run();"#.to_string()
             None
         },
         testing: TestingInfo {
-            test_command: if language == "rust" { 
-                "cargo test".to_string() 
-            } else { 
-                "npm test".to_string() 
+            test_command: if language == "rust" {
+                "cargo test".to_string()
+            } else {
+                "npm test".to_string()
             },
             coverage_command: Some(if language == "rust" {
                 "cargo tarpaulin --out Html".to_string()
@@ -575,7 +598,7 @@ await instance.run();"#.to_string()
             } else {
                 "npm run lint".to_string()
             }),
-            benchmark_command: if language == "rust" {
+            benchmark: if language == "rust" {
                 Some("cargo bench".to_string())
             } else {
                 None
@@ -597,18 +620,14 @@ await instance.run();"#.to_string()
 }
 
 fn get_interactive_input() -> Result<ReadmeInput, Box<dyn std::error::Error>> {
-    use dialoguer::{Input, Select, Confirm};
-    
+    use dialoguer::{Confirm, Input, Select};
+
     println!("🎯 Let's build your README interactively!\n");
-    
-    let name: String = Input::new()
-        .with_prompt("Project name")
-        .interact()?;
-    
-    let description: String = Input::new()
-        .with_prompt("Project description")
-        .interact()?;
-    
+
+    let name: String = Input::new().with_prompt("Project name").interact()?;
+
+    let description: String = Input::new().with_prompt("Project description").interact()?;
+
     let languages = &["rust", "javascript", "python", "go", "java", "other"];
     let language_idx = Select::new()
         .with_prompt("Primary language")
@@ -616,21 +635,21 @@ fn get_interactive_input() -> Result<ReadmeInput, Box<dyn std::error::Error>> {
         .default(0)
         .interact()?;
     let language = languages[language_idx].to_string();
-    
+
     let include_badges = Confirm::new()
         .with_prompt("Include badges (CI, version, etc.)?")
         .default(true)
         .interact()?;
-    
+
     let github_user: String = Input::new()
         .with_prompt("GitHub username/organization")
         .interact()?;
-    
+
     let repo_name: String = Input::new()
         .with_prompt("Repository name")
         .default(name.clone())
         .interact()?;
-    
+
     let licenses = &["MIT", "Apache-2.0", "GPL-3.0", "BSD-3-Clause", "ISC"];
     let license_idx = Select::new()
         .with_prompt("License type")
@@ -638,7 +657,7 @@ fn get_interactive_input() -> Result<ReadmeInput, Box<dyn std::error::Error>> {
         .default(0)
         .interact()?;
     let license = licenses[license_idx].to_string();
-    
+
     // Build complete input from interactive responses
     let mut args = Args::parse();
     args.name = Some(name);
@@ -648,6 +667,6 @@ fn get_interactive_input() -> Result<ReadmeInput, Box<dyn std::error::Error>> {
     args.github_user = Some(github_user);
     args.repo = Some(repo_name);
     args.license = license;
-    
+
     Ok(get_input_from_args(&args))
 }

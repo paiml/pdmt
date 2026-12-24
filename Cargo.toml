@@ -2,7 +2,7 @@
 name = "pdmt"
 version = "1.0.1"
 edition = "2021"
-rust-version = "1.82.0"
+rust-version = "1.91"
 authors = ["Noah Shinn <noah.gift@gmail.com>"]
 description = "High-performance, deterministic templating library for Model Context Protocol (MCP) applications with comprehensive todo validation and quality enforcement"
 documentation = "https://docs.rs/pdmt"
@@ -56,7 +56,7 @@ lazy_static = "1.5"
 regex = "1.11"
 
 # MCP integration (optional)
-pmcp = { version = "1.1", features = ["full", "validation"], optional = true }
+pmcp = { version = "2.27.2", features = ["full", "validation"], optional = true }
 
 # Quality proxy integration (optional)
 reqwest = { version = "0.12", features = ["json", "rustls-tls"], optional = true }

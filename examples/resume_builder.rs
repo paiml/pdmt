@@ -95,7 +95,8 @@ struct Skills {
     technical: Vec<String>,
     languages: Vec<String>,
     tools: Vec<String>,
-    soft_skills: Vec<String>,
+    #[serde(rename = "soft_skills")]
+    soft: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -157,7 +158,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             _ => "md",
         }
     );
-    
+
     std::fs::write(&filename, &formatted_output)?;
     println!("\n💾 Resume saved to: {}", filename);
 
@@ -225,11 +226,7 @@ fn create_resume_template() -> TemplateDefinition {
 {{/if}}
 "#;
 
-    TemplateDefinition::new(
-        "professional_resume",
-        "1.0.0",
-        template_content,
-    )
+    TemplateDefinition::new("professional_resume", "1.0.0", template_content)
 }
 
 fn get_default_input(args: &Args) -> ResumeInput {
@@ -297,7 +294,7 @@ fn get_default_input(args: &Args) -> ResumeInput {
                 "Git".to_string(),
                 "PostgreSQL".to_string(),
             ],
-            soft_skills: vec![
+            soft: vec![
                 "Team Leadership".to_string(),
                 "Agile/Scrum".to_string(),
                 "Technical Writing".to_string(),
@@ -320,26 +317,26 @@ fn get_default_input(args: &Args) -> ResumeInput {
 
 fn get_interactive_input() -> Result<ResumeInput, Box<dyn std::error::Error>> {
     use dialoguer::Input;
-    
+
     println!("🎯 Let's build your resume interactively!\n");
-    
+
     let name: String = Input::new()
         .with_prompt("Your full name")
         .default("John Doe".to_string())
         .interact()?;
-    
+
     let title: String = Input::new()
         .with_prompt("Professional title")
         .default("Software Engineer".to_string())
         .interact()?;
-    
+
     // ... (collect other fields interactively)
-    
+
     // For brevity, returning default with updated name and title
     let mut input = get_default_input(&Args::parse());
     input.personal.name = name;
     input.personal.title = title;
-    
+
     Ok(input)
 }
 
@@ -353,18 +350,19 @@ fn format_as_text(result: &GeneratedContent, _input: &ResumeInput) -> String {
     let mut text = result.content.clone();
     text = text.replace("###", "");
     text = text.replace("##", "");
-    text = text.replace("#", "");
+    text = text.replace('#', "");
     text = text.replace("**", "");
-    text = text.replace("*", "");
-    text = text.replace("[", "");
-    text = text.replace("]", "");
-    text = text.replace("(", " - ");
-    text = text.replace(")", "");
+    text = text.replace('*', "");
+    text = text.replace('[', "");
+    text = text.replace(']', "");
+    text = text.replace('(', " - ");
+    text = text.replace(')', "");
     text
 }
 
 fn format_as_latex(_result: &GeneratedContent, input: &ResumeInput) -> String {
-    format!(r#"\documentclass{{article}}
+    format!(
+        r#"\documentclass{{article}}
 \usepackage{{geometry}}
 \geometry{{a4paper, margin=1in}}
 
@@ -409,36 +407,40 @@ fn format_as_latex(_result: &GeneratedContent, input: &ResumeInput) -> String {
 }
 
 fn format_latex_experience(experiences: &[Experience]) -> String {
-    experiences.iter()
-        .map(|exp| format!(
-            r#"\subsection{{{} at {}}}
+    experiences
+        .iter()
+        .map(|exp| {
+            format!(
+                r#"\subsection{{{} at {}}}
 \textit{{{} | {}}}
 \begin{{itemize}}
 {}
 \end{{itemize}}"#,
-            exp.position,
-            exp.company,
-            exp.duration,
-            exp.location,
-            exp.achievements.iter()
-                .map(|a| format!("\\item {}", a))
-                .collect::<Vec<_>>()
-                .join("\n")
-        ))
+                exp.position,
+                exp.company,
+                exp.duration,
+                exp.location,
+                exp.achievements
+                    .iter()
+                    .map(|a| format!("\\item {}", a))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            )
+        })
         .collect::<Vec<_>>()
         .join("\n\n")
 }
 
 fn format_latex_education(education: &[Education]) -> String {
-    education.iter()
-        .map(|edu| format!(
-            r#"\subsection{{{} in {}}}
+    education
+        .iter()
+        .map(|edu| {
+            format!(
+                r#"\subsection{{{} in {}}}
 \textit{{{} | {}}}"#,
-            edu.degree,
-            edu.field,
-            edu.institution,
-            edu.graduation
-        ))
+                edu.degree, edu.field, edu.institution, edu.graduation
+            )
+        })
         .collect::<Vec<_>>()
         .join("\n\n")
 }

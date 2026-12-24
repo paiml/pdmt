@@ -1,0 +1,84 @@
+name: gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gate:
+    name: gate
+    runs-on: [self-hosted, X64, ci]
+    timeout-minutes: 30
+    env:
+      CARGO_HOME: ${{ github.workspace }}/../cargo-home-gate
+      RUSTUP_TOOLCHAIN: "1.93.0"
+    steps:
+      # Red, not skipped: a skipped job would count as passed.
+      - name: Refuse a pull request from a fork
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: exit 1
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: rustup toolchain install 1.93.0 --profile minimal --component rustfmt,clippy --no-self-update
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        # The same rules as the lint step in ci.yml.
+        run: |
+          cargo clippy --all-targets --all-features -- \
+            -D clippy::all \
+            -D clippy::pedantic \
+            -D clippy::nursery \
+            -D clippy::cargo \
+            -A clippy::multiple-crate-versions \
+            -A clippy::format-push-string \
+            -A clippy::only-used-in-recursion \
+            -A clippy::match-same-arms \
+            -A clippy::map-unwrap-or \
+            -A clippy::struct-excessive-bools \
+            -A clippy::field-reassign-with-default \
+            -A clippy::cast-possible-truncation \
+            -A clippy::option-if-let-else \
+            -A clippy::cast-precision-loss \
+            -A clippy::if-not-else \
+            -A clippy::missing-const-for-fn \
+            -A clippy::return-self-not-must-use \
+            -A clippy::doc-markdown \
+            -A clippy::float-cmp \
+            -A clippy::unused-async \
+            -A clippy::suboptimal-flops \
+            -A clippy::use-self \
+            -A clippy::must-use-candidate \
+            -A clippy::missing-errors-doc \
+            -A clippy::uninlined-format-args \
+            -A clippy::derivable-impls \
+            -A clippy::redundant-closure-for-method-calls \
+            -A clippy::cast-lossless \
+            -A clippy::too-many-lines \
+            -A clippy::let-and-return \
+            -A clippy::needless-raw-string-hashes \
+            -A clippy::len-zero \
+            -A clippy::no-effect-underscore-binding \
+            -A clippy::redundant-clone \
+            -A clippy::unnecessary-wraps \
+            -A clippy::manual-clamp \
+            -A clippy::single-char-add-str \
+            -A clippy::items-after-statements \
+            -A clippy::needless-collect \
+            -A clippy::needless-borrows-for-generic-args \
+            -A clippy::assigning-clones \
+            -A clippy::trivially-copy-pass-by-ref
+      - name: Test
+        run: cargo test --all-features --no-fail-fast

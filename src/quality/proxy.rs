@@ -163,8 +163,13 @@ impl QualityProxy {
     pub fn new(endpoint: String) -> Self {
         Self::with_config(endpoint, ProxyConfig::default())
     }
-    
+
     /// Create a new quality proxy instance with custom configuration
+    ///
+    /// # Panics
+    ///
+    /// With the `quality-proxy` feature, panics if the HTTP client cannot be
+    /// built, for example when the TLS backend cannot be initialized.
     pub fn with_config(endpoint: String, config: ProxyConfig) -> Self {
         Self {
             endpoint,
@@ -183,18 +188,21 @@ impl QualityProxy {
         #[cfg(feature = "quality-proxy")]
         {
             // Make HTTP request to PMAT quality proxy service
-            let response = self.client
+            let response = self
+                .client
                 .post(&format!("{}/proxy", self.endpoint))
                 .json(&request)
                 .timeout(self.timeout)
                 .send()
                 .await
-                .map_err(|e| crate::error::Error::Internal(format!("Proxy request failed: {}", e)))?;
-            
+                .map_err(|e| {
+                    crate::error::Error::Internal(format!("Proxy request failed: {}", e))
+                })?;
+
             if response.status().is_success() {
-                response.json::<ProxyResponse>()
-                    .await
-                    .map_err(|e| crate::error::Error::Internal(format!("Failed to parse response: {}", e)))
+                response.json::<ProxyResponse>().await.map_err(|e| {
+                    crate::error::Error::Internal(format!("Failed to parse response: {}", e))
+                })
             } else {
                 Err(crate::error::Error::Internal(format!(
                     "Quality proxy returned error: {}",
@@ -202,7 +210,7 @@ impl QualityProxy {
                 )))
             }
         }
-        
+
         #[cfg(not(feature = "quality-proxy"))]
         {
             // Fallback implementation when quality-proxy feature is disabled
@@ -238,13 +246,13 @@ impl QualityProxy {
             file_path: "temp.rs".to_string(),
             content: Some(content.to_string()),
             mode: self.config.mode,
-            quality_config: self.config.clone(),
+            quality_config: self.config,
             metadata: HashMap::new(),
         };
-        
+
         self.proxy_operation(request).await
     }
-    
+
     /// Validate content against quality standards
     pub async fn validate(&self, content: &str, file_path: &str) -> Result<ProxyResponse> {
         let request = ProxyRequest {
@@ -252,13 +260,13 @@ impl QualityProxy {
             file_path: file_path.to_string(),
             content: Some(content.to_string()),
             mode: self.config.mode,
-            quality_config: self.config.clone(),
+            quality_config: self.config,
             metadata: HashMap::new(),
         };
-        
+
         self.proxy_operation(request).await
     }
-    
+
     /// Write content with quality enforcement
     pub async fn write(&self, content: &str, file_path: &str) -> Result<ProxyResponse> {
         let request = ProxyRequest {
@@ -266,10 +274,10 @@ impl QualityProxy {
             file_path: file_path.to_string(),
             content: Some(content.to_string()),
             mode: self.config.mode,
-            quality_config: self.config.clone(),
+            quality_config: self.config,
             metadata: HashMap::new(),
         };
-        
+
         self.proxy_operation(request).await
     }
 }

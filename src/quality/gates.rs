@@ -87,17 +87,20 @@ impl QualityGatePipeline {
     pub fn new() -> Self {
         Self::with_config(ProxyConfig::default())
     }
-    
+
     /// Create a new pipeline with custom configuration
     pub fn with_config(config: ProxyConfig) -> Self {
         let gates = Self::create_default_gates(&config);
-        Self { gates, _config: config }
+        Self {
+            gates,
+            _config: config,
+        }
     }
-    
+
     /// Create default quality gates based on configuration
     fn create_default_gates(config: &ProxyConfig) -> Vec<QualityGate> {
         let mut gates = Vec::new();
-        
+
         // Coverage gate
         gates.push(QualityGate {
             id: "coverage_80_percent".to_string(),
@@ -106,7 +109,7 @@ impl QualityGatePipeline {
             threshold: Some(config.min_coverage),
             mandatory: true,
         });
-        
+
         // Doctest gate
         if config.require_doctests {
             gates.push(QualityGate {
@@ -117,7 +120,7 @@ impl QualityGatePipeline {
                 mandatory: true,
             });
         }
-        
+
         // Property test gate
         if config.require_property_tests {
             gates.push(QualityGate {
@@ -128,7 +131,7 @@ impl QualityGatePipeline {
                 mandatory: true,
             });
         }
-        
+
         // Example gate
         if config.require_examples {
             gates.push(QualityGate {
@@ -139,7 +142,7 @@ impl QualityGatePipeline {
                 mandatory: true,
             });
         }
-        
+
         // SATD gate
         if config.zero_satd {
             gates.push(QualityGate {
@@ -150,16 +153,19 @@ impl QualityGatePipeline {
                 mandatory: true,
             });
         }
-        
+
         // Complexity gate
         gates.push(QualityGate {
             id: "complexity_limit".to_string(),
-            description: format!("Cyclomatic complexity must be under {}", config.max_complexity),
+            description: format!(
+                "Cyclomatic complexity must be under {}",
+                config.max_complexity
+            ),
             gate_type: GateType::Complexity,
             threshold: Some(config.max_complexity as f64),
             mandatory: true,
         });
-        
+
         // Linting gate
         gates.push(QualityGate {
             id: "clippy_clean".to_string(),
@@ -168,7 +174,7 @@ impl QualityGatePipeline {
             threshold: None,
             mandatory: true,
         });
-        
+
         // Formatting gate
         gates.push(QualityGate {
             id: "rustfmt_compliant".to_string(),
@@ -177,34 +183,34 @@ impl QualityGatePipeline {
             threshold: None,
             mandatory: false,
         });
-        
+
         gates
     }
-    
+
     /// Add a custom gate to the pipeline
     pub fn add_gate(&mut self, gate: QualityGate) {
         self.gates.push(gate);
     }
-    
+
     /// Remove a gate by ID
     pub fn remove_gate(&mut self, gate_id: &str) {
         self.gates.retain(|g| g.id != gate_id);
     }
-    
+
     /// Validate metrics against all gates
     pub fn validate(&self, metrics: &QualityMetrics) -> Vec<GateResult> {
         let mut results = Vec::new();
-        
+
         for gate in &self.gates {
-            let result = self.validate_gate(gate, metrics);
+            let result = Self::validate_gate(gate, metrics);
             results.push(result);
         }
-        
+
         results
     }
-    
+
     /// Validate a single gate
-    fn validate_gate(&self, gate: &QualityGate, metrics: &QualityMetrics) -> GateResult {
+    fn validate_gate(gate: &QualityGate, metrics: &QualityMetrics) -> GateResult {
         match gate.gate_type {
             GateType::Coverage => {
                 let passed = metrics.coverage >= gate.threshold.unwrap_or(80.0);
@@ -215,8 +221,11 @@ impl QualityGatePipeline {
                     message: if passed {
                         format!("Coverage {}% meets requirement", metrics.coverage)
                     } else {
-                        format!("Coverage {}% below required {}%", 
-                            metrics.coverage, gate.threshold.unwrap_or(80.0))
+                        format!(
+                            "Coverage {}% below required {}%",
+                            metrics.coverage,
+                            gate.threshold.unwrap_or(80.0)
+                        )
                     },
                     suggestions: if !passed {
                         vec!["Add more unit tests to increase coverage".to_string()]
@@ -301,6 +310,8 @@ impl QualityGatePipeline {
                 }
             }
             GateType::Complexity => {
+                // `as` saturates: a negative or NaN threshold becomes 0.
+                #[allow(clippy::cast_sign_loss)]
                 let passed = metrics.complexity <= gate.threshold.unwrap_or(8.0) as u32;
                 GateResult {
                     gate: gate.clone(),
@@ -309,8 +320,11 @@ impl QualityGatePipeline {
                     message: if passed {
                         format!("Complexity {} within limit", metrics.complexity)
                     } else {
-                        format!("Complexity {} exceeds limit of {}", 
-                            metrics.complexity, gate.threshold.unwrap_or(8.0))
+                        format!(
+                            "Complexity {} exceeds limit of {}",
+                            metrics.complexity,
+                            gate.threshold.unwrap_or(8.0)
+                        )
                     },
                     suggestions: if !passed {
                         vec![
@@ -344,15 +358,16 @@ impl QualityGatePipeline {
             }
         }
     }
-    
+
     /// Check if all mandatory gates pass
     pub fn all_mandatory_gates_pass(&self, metrics: &QualityMetrics) -> bool {
         let results = self.validate(metrics);
-        results.iter()
+        results
+            .iter()
             .filter(|r| r.gate.mandatory)
             .all(|r| r.passed)
     }
-    
+
     /// Get failed gates
     pub fn get_failed_gates(&self, metrics: &QualityMetrics) -> Vec<GateResult> {
         self.validate(metrics)
