@@ -115,7 +115,7 @@ impl QualityEnforcer {
 
     /// Create a new quality enforcer with custom configuration
     pub fn with_config(proxy_endpoint: String, config: EnforcementConfig) -> Self {
-        let proxy = QualityProxy::with_config(proxy_endpoint, config.proxy_config.clone());
+        let proxy = QualityProxy::with_config(proxy_endpoint, config.proxy_config);
         Self {
             proxy,
             config,
@@ -170,7 +170,7 @@ impl QualityEnforcer {
                 Ok(EnforcementResult::PassedWithWarnings { warnings, metrics })
             }
         } else {
-            let suggestions = self.generate_suggestions(&failures);
+            let suggestions = Self::generate_suggestions(&failures);
             Ok(EnforcementResult::Failed {
                 failures,
                 suggestions,
@@ -193,7 +193,8 @@ impl QualityEnforcer {
 
         // Check time estimate
         if let Some(hours) = todo.estimated_hours {
-            if hours < 0.5 || hours > 40.0 {
+            // A NaN estimate is not reported.
+            if !(0.5..=40.0).contains(&hours) && !hours.is_nan() {
                 return Err(QualityFailure {
                     gate: "time_estimation".to_string(),
                     message: format!("Unrealistic time estimate: {} hours", hours),
@@ -263,20 +264,20 @@ impl QualityEnforcer {
     }
 
     /// Generate suggestions for fixing failures
-    fn generate_suggestions(&self, failures: &[QualityFailure]) -> Vec<String> {
+    fn generate_suggestions(failures: &[QualityFailure]) -> Vec<String> {
         let mut suggestions = Vec::new();
 
         for failure in failures {
             match failure.gate.as_str() {
                 "actionability" => {
-                    suggestions.push(format!(
+                    suggestions.push(
                         "Start todo with an action verb like 'Implement', 'Create', or 'Fix'"
-                    ));
+                            .to_string(),
+                    );
                 }
                 "time_estimation" => {
-                    suggestions.push(format!(
-                        "Adjust time estimate to be between 0.5 and 40 hours"
-                    ));
+                    suggestions
+                        .push("Adjust time estimate to be between 0.5 and 40 hours".to_string());
                 }
                 "content_validation" => {
                     if failure.message.contains("short") {
@@ -308,7 +309,7 @@ impl QualityEnforcer {
             file_path: file_path.to_string(),
             content: Some(code.to_string()),
             mode: self.config.proxy_config.mode,
-            quality_config: self.config.proxy_config.clone(),
+            quality_config: self.config.proxy_config,
             metadata: HashMap::new(),
         };
 

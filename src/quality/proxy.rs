@@ -165,6 +165,11 @@ impl QualityProxy {
     }
 
     /// Create a new quality proxy instance with custom configuration
+    ///
+    /// # Panics
+    ///
+    /// With the `quality-proxy` feature, panics if the HTTP client cannot be
+    /// built, for example when the TLS backend cannot be initialized.
     pub fn with_config(endpoint: String, config: ProxyConfig) -> Self {
         Self {
             endpoint,
@@ -241,7 +246,7 @@ impl QualityProxy {
             file_path: "temp.rs".to_string(),
             content: Some(content.to_string()),
             mode: self.config.mode,
-            quality_config: self.config.clone(),
+            quality_config: self.config,
             metadata: HashMap::new(),
         };
 
@@ -255,7 +260,7 @@ impl QualityProxy {
             file_path: file_path.to_string(),
             content: Some(content.to_string()),
             mode: self.config.mode,
-            quality_config: self.config.clone(),
+            quality_config: self.config,
             metadata: HashMap::new(),
         };
 
@@ -269,7 +274,7 @@ impl QualityProxy {
             file_path: file_path.to_string(),
             content: Some(content.to_string()),
             mode: self.config.mode,
-            quality_config: self.config.clone(),
+            quality_config: self.config,
             metadata: HashMap::new(),
         };
 

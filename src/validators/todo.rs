@@ -483,7 +483,7 @@ impl TodoValidator {
         };
 
         // Calculate dependency metrics
-        let dependency_metrics = self.calculate_dependency_metrics(todo_list);
+        let dependency_metrics = Self::calculate_dependency_metrics(todo_list);
 
         TodoMetrics {
             total_count,
@@ -499,7 +499,7 @@ impl TodoValidator {
     }
 
     /// Calculate dependency graph metrics
-    fn calculate_dependency_metrics(&self, todo_list: &TodoList) -> DependencyMetrics {
+    fn calculate_dependency_metrics(todo_list: &TodoList) -> DependencyMetrics {
         let mut todos_with_dependencies = 0;
         let mut total_dependencies = 0;
 
@@ -516,7 +516,7 @@ impl TodoValidator {
         let (max_depth, critical_path_length) = if has_cycles {
             (0, 0)
         } else {
-            let depth = self.calculate_max_dependency_depth(todo_list);
+            let depth = Self::calculate_max_dependency_depth(todo_list);
             (depth, depth)
         };
 
@@ -530,14 +530,14 @@ impl TodoValidator {
     }
 
     /// Calculate maximum dependency depth
-    fn calculate_max_dependency_depth(&self, todo_list: &TodoList) -> usize {
+    fn calculate_max_dependency_depth(todo_list: &TodoList) -> usize {
         use std::collections::HashMap;
 
         let mut depth_cache: HashMap<String, usize> = HashMap::new();
         let mut max_depth = 0;
 
         for todo in &todo_list.todos {
-            let depth = self.calculate_todo_depth(&todo.id, todo_list, &mut depth_cache);
+            let depth = Self::calculate_todo_depth(&todo.id, todo_list, &mut depth_cache);
             max_depth = max_depth.max(depth);
         }
 
@@ -546,7 +546,6 @@ impl TodoValidator {
 
     /// Calculate depth for a specific todo (recursive with memoization)
     fn calculate_todo_depth(
-        &self,
         todo_id: &str,
         todo_list: &TodoList,
         cache: &mut HashMap<String, usize>,
@@ -572,7 +571,7 @@ impl TodoValidator {
                 if cache.get(dep_id) == Some(&0) {
                     continue;
                 }
-                let dep_depth = self.calculate_todo_depth(dep_id, todo_list, cache);
+                let dep_depth = Self::calculate_todo_depth(dep_id, todo_list, cache);
                 max_dep_depth = max_dep_depth.max(dep_depth);
             }
 

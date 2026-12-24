@@ -202,7 +202,7 @@ impl QualityGatePipeline {
         let mut results = Vec::new();
 
         for gate in &self.gates {
-            let result = self.validate_gate(gate, metrics);
+            let result = Self::validate_gate(gate, metrics);
             results.push(result);
         }
 
@@ -210,7 +210,7 @@ impl QualityGatePipeline {
     }
 
     /// Validate a single gate
-    fn validate_gate(&self, gate: &QualityGate, metrics: &QualityMetrics) -> GateResult {
+    fn validate_gate(gate: &QualityGate, metrics: &QualityMetrics) -> GateResult {
         match gate.gate_type {
             GateType::Coverage => {
                 let passed = metrics.coverage >= gate.threshold.unwrap_or(80.0);
@@ -310,6 +310,8 @@ impl QualityGatePipeline {
                 }
             }
             GateType::Complexity => {
+                // `as` saturates: a negative or NaN threshold becomes 0.
+                #[allow(clippy::cast_sign_loss)]
                 let passed = metrics.complexity <= gate.threshold.unwrap_or(8.0) as u32;
                 GateResult {
                     gate: gate.clone(),
