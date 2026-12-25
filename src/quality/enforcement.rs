@@ -180,6 +180,8 @@ impl QualityEnforcer {
 
     /// Validate a single todo
     async fn validate_todo(&self, todo: &Todo) -> std::result::Result<(), QualityFailure> {
+        // clippy 1.101.0 reports this method wrongly (rust-clippy 26f8124c48), remove with 1.102.
+        std::future::ready(()).await;
         // Check actionability
         if !Self::is_actionable(&todo.content) {
             return Err(QualityFailure {

@@ -441,17 +441,29 @@ impl TodoList {
 
     /// Validate dependency graph for cycles
     pub fn validate_dependencies(&self) -> Result<(), Vec<String>> {
-        use std::collections::{HashMap, HashSet, VecDeque};
-
         // Build adjacency list
-        let mut graph: HashMap<String, Vec<String>> = HashMap::new();
-        let mut in_degree: HashMap<String, usize> = HashMap::new();
+        let graph = self.dependency_graph();
+        let mut in_degree = self.in_degrees();
 
-        // Initialize nodes
-        for todo in &self.todos {
-            graph.insert(todo.id.clone(), todo.dependencies.clone());
-            in_degree.insert(todo.id.clone(), 0);
+        if Self::sorted_count(&graph, &mut in_degree) == self.todos.len() {
+            Ok(())
+        } else {
+            Err(Self::find_cycle(&graph, &in_degree))
         }
+    }
+
+    /// The dependencies of every todo, by id
+    fn dependency_graph(&self) -> HashMap<String, Vec<String>> {
+        self.todos
+            .iter()
+            .map(|todo| (todo.id.clone(), todo.dependencies.clone()))
+            .collect()
+    }
+
+    /// For every todo, the number of dependencies that name it
+    fn in_degrees(&self) -> HashMap<String, usize> {
+        let mut in_degree: HashMap<String, usize> =
+            self.todos.iter().map(|todo| (todo.id.clone(), 0)).collect();
 
         // Calculate in-degrees
         for todo in &self.todos {
@@ -462,7 +474,17 @@ impl TodoList {
             }
         }
 
-        // Topological sort using Kahn's algorithm
+        in_degree
+    }
+
+    /// Topological sort using Kahn's algorithm: the number of todos that it can order.
+    /// The todos it cannot order keep an in-degree above zero.
+    fn sorted_count(
+        graph: &HashMap<String, Vec<String>>,
+        in_degree: &mut HashMap<String, usize>,
+    ) -> usize {
+        use std::collections::VecDeque;
+
         let mut queue: VecDeque<String> = in_degree
             .iter()
             .filter(|(_, &degree)| degree == 0)
@@ -486,40 +508,45 @@ impl TodoList {
             }
         }
 
-        if processed != self.todos.len() {
-            // Find cycle
-            let mut cycle = Vec::new();
-            let remaining: HashSet<String> = in_degree
-                .iter()
-                .filter(|(_, &degree)| degree > 0)
-                .map(|(id, _)| id.clone())
-                .collect();
+        processed
+    }
 
-            if let Some(start) = remaining.iter().next() {
-                let mut current = start.clone();
-                let mut visited = HashSet::new();
+    /// The ids met on a walk from one unordered todo until an id comes again
+    fn find_cycle(
+        graph: &HashMap<String, Vec<String>>,
+        in_degree: &HashMap<String, usize>,
+    ) -> Vec<String> {
+        use std::collections::HashSet;
 
-                while !visited.contains(&current) {
-                    visited.insert(current.clone());
-                    cycle.push(current.clone());
+        let mut cycle = Vec::new();
+        let remaining: HashSet<String> = in_degree
+            .iter()
+            .filter(|(_, &degree)| degree > 0)
+            .map(|(id, _)| id.clone())
+            .collect();
 
-                    // Find next node in cycle
-                    if let Some(deps) = graph.get(&current) {
-                        if let Some(next) = deps.iter().find(|dep| remaining.contains(*dep)) {
-                            current = next.clone();
-                        } else {
-                            break;
-                        }
+        if let Some(start) = remaining.iter().next() {
+            let mut current = start.clone();
+            let mut visited = HashSet::new();
+
+            while !visited.contains(&current) {
+                visited.insert(current.clone());
+                cycle.push(current.clone());
+
+                // Find next node in cycle
+                if let Some(deps) = graph.get(&current) {
+                    if let Some(next) = deps.iter().find(|dep| remaining.contains(*dep)) {
+                        current = next.clone();
                     } else {
                         break;
                     }
+                } else {
+                    break;
                 }
             }
-
-            Err(cycle)
-        } else {
-            Ok(())
         }
+
+        cycle
     }
 
     /// Get todos by status
@@ -641,7 +668,7 @@ mod tests {
     #[test]
     fn test_todo_creation() {
         let todo = Todo::new("Implement user authentication");
-        assert!(!todo.id.is_empty());
+        assert_ne!(todo.id, "");
         assert_eq!(todo.content, "Implement user authentication");
         assert_eq!(todo.status, TodoStatus::Pending);
         assert_eq!(todo.priority, TodoPriority::Medium);

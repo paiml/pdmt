@@ -497,8 +497,8 @@ mod tests {
         template.validation.deterministic_only = true;
 
         let all_tags = template.get_all_tags();
-        assert!(all_tags.contains(&"test".to_string()));
-        assert!(all_tags.contains(&"deterministic".to_string()));
-        assert!(all_tags.contains(&"strict".to_string()));
+        assert!(all_tags.iter().any(|t| t == "test"));
+        assert!(all_tags.iter().any(|t| t == "deterministic"));
+        assert!(all_tags.iter().any(|t| t == "strict"));
     }
 }
