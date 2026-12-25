@@ -668,7 +668,7 @@ mod tests {
     #[test]
     fn test_todo_creation() {
         let todo = Todo::new("Implement user authentication");
-        assert!(!todo.id.is_empty());
+        assert_ne!(todo.id, "");
         assert_eq!(todo.content, "Implement user authentication");
         assert_eq!(todo.status, TodoStatus::Pending);
         assert_eq!(todo.priority, TodoPriority::Medium);

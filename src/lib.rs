@@ -226,7 +226,7 @@ mod tests {
     #[allow(clippy::const_is_empty)]
     fn test_version_defined() {
         // VERSION comes from env!("CARGO_PKG_VERSION") which is always non-empty at build time
-        assert!(!VERSION.is_empty());
+        assert_ne!(VERSION, "");
     }
 
     #[test]
@@ -249,6 +249,6 @@ mod tests {
         let id1 = utils::generate_content_id();
         let id2 = utils::generate_content_id();
         assert_ne!(id1, id2);
-        assert!(!id1.is_empty());
+        assert_ne!(id1, "");
     }
 }

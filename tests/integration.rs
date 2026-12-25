@@ -20,7 +20,7 @@ async fn test_basic_todo_generation() {
     };
 
     let result = engine.generate("todo_list", input).await.unwrap();
-    assert!(!result.content.is_empty());
+    assert_ne!(result.content, "");
     assert_eq!(result.template_id, "todo_list");
 }
 

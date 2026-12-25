@@ -822,7 +822,7 @@ mod tests {
 
         let result = validator.validate_todo_list(&todo_list);
 
-        assert!(!result.suggestions.is_empty());
+        assert_ne!(result.suggestions, Vec::<String>::new());
         assert!(result.suggestions.iter().any(|s| s.contains("actionable")));
     }
 }

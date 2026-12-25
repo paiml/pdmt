@@ -149,10 +149,10 @@ fn test_template_tag_management() {
 
     // Get all tags (including automatic ones)
     let all_tags = template.get_all_tags();
-    assert!(all_tags.contains(&"custom".to_string()));
-    assert!(all_tags.contains(&"test".to_string()));
-    assert!(all_tags.contains(&"deterministic".to_string())); // Auto-added
-    assert!(all_tags.contains(&"strict".to_string())); // Auto-added for deterministic_only
+    assert!(all_tags.iter().any(|t| t == "custom"));
+    assert!(all_tags.iter().any(|t| t == "test"));
+    assert!(all_tags.iter().any(|t| t == "deterministic")); // Auto-added
+    assert!(all_tags.iter().any(|t| t == "strict")); // Auto-added for deterministic_only
 
     // No duplicates
     template.metadata.tags.push("custom".to_string());
@@ -233,5 +233,5 @@ fn test_template_quality_enforcement() {
 
     // Template should have quality tag
     let tags = template.get_all_tags();
-    assert!(tags.contains(&"quality-enforced".to_string()));
+    assert!(tags.iter().any(|t| t == "quality-enforced"));
 }
