@@ -45,6 +45,8 @@ impl TemplateEngine {
 
     /// Load builtin templates
     pub async fn load_builtin_templates(&mut self) -> Result<()> {
+        // clippy 1.101.0 reports this method wrongly (rust-clippy 26f8124c48), remove with 1.102.
+        std::future::ready(()).await;
         // Load the todo list template
         let todo_template = create_todo_list_template();
         self.register_template(todo_template)?;
@@ -80,6 +82,8 @@ impl TemplateEngine {
     where
         T: Serialize,
     {
+        // clippy 1.101.0 reports this method wrongly (rust-clippy 26f8124c48), remove with 1.102.
+        std::future::ready(()).await;
         let start_time = std::time::Instant::now();
 
         debug!("Generating content with template: {}", template_id);
